@@ -10,6 +10,7 @@
   let objectiveRows = []; // [{title, cost}] while the kid modal is open
   let smileAmount = 1;
   let activeQuest = null; // which quest tab is showing on narrow screens
+  let giftRows = []; // [{id, title, cost}] while the gift modal is open
   let smileMode = "add"; // "add" | "remove" — which action the smile modal is doing
 
   /* ---------------------------------------------------------------- */
@@ -66,8 +67,120 @@
     $("jarEmojis").textContent = kid.avatar.repeat(emojiCount);
 
     renderObjectivesBreakdown(kid);
+    renderGiftShop(kid, count);
     renderQuests(kid);
     renderHistory(kid.id);
+  }
+
+  function giftTitle(g) {
+    return g.title || I18N.t("gift_" + g.id);
+  }
+
+  // Gift shop: smiles in the current jar are the balance kids can spend.
+  function renderGiftShop(kid, balance) {
+    const gifts = Store.getGifts();
+    I18N.setText($("giftBalance"), I18N.t("giftBalance", { name: kid.name, n: balance }));
+    $("noGifts").classList.toggle("hidden", gifts.length > 0);
+    const list = $("giftList");
+    list.innerHTML = "";
+    gifts.forEach((g) => {
+      const affordable = balance >= g.cost;
+      const li = document.createElement("li");
+      li.className = "gift-card" + (affordable ? "" : " gift-card-locked");
+      const title = document.createElement("span");
+      title.className = "gift-title";
+      I18N.setText(title, giftTitle(g));
+      const cost = document.createElement("span");
+      cost.className = "gift-cost";
+      I18N.setText(cost, I18N.t("giftCost", { n: g.cost }));
+      const btn = document.createElement("button");
+      btn.className = "btn btn-primary";
+      btn.disabled = !affordable;
+      I18N.setText(btn, affordable ? I18N.t("giftExchangeBtn") : I18N.t("giftNeedMore", { n: g.cost - balance }));
+      btn.addEventListener("click", () => redeemGiftNow(g));
+      li.appendChild(title);
+      li.appendChild(cost);
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+
+  function redeemGiftNow(g) {
+    const kidId = Store.getActiveKidId();
+    const kid = Store.getKid(kidId);
+    if (!kid) return;
+    const title = giftTitle(g);
+    if (!confirm(I18N.t("giftConfirm", { name: kid.name, gift: title, n: g.cost }))) return;
+    if (!Store.redeemGift(kidId, g.id, I18N.t("giftReason", { gift: title }))) return;
+    renderAll();
+    I18N.setText($("giftDoneBody"), I18N.t("giftDone", { name: kid.name, gift: title }));
+    $("giftDoneModal").classList.remove("hidden");
+  }
+
+  /* ---- edit gift catalog ---- */
+  function renderGiftRows() {
+    const wrap = $("giftRows");
+    wrap.innerHTML = "";
+    giftRows.forEach((row, i) => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "objective-row";
+      const titleInput = document.createElement("input");
+      titleInput.type = "text";
+      titleInput.className = "objective-title";
+      titleInput.maxLength = 40;
+      titleInput.placeholder = I18N.t("giftTitlePlaceholder");
+      titleInput.value = row.title;
+      titleInput.addEventListener("input", () => { row.title = titleInput.value; });
+      const costInput = document.createElement("input");
+      costInput.type = "number";
+      costInput.className = "objective-cost";
+      costInput.min = "1";
+      costInput.max = "9999";
+      costInput.value = row.cost;
+      costInput.addEventListener("input", () => { row.cost = costInput.value; });
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "icon-btn objective-remove";
+      removeBtn.setAttribute("aria-label", I18N.t("removeGift"));
+      removeBtn.textContent = "×";
+      removeBtn.addEventListener("click", () => {
+        giftRows.splice(i, 1);
+        renderGiftRows();
+      });
+      rowEl.appendChild(titleInput);
+      rowEl.appendChild(costInput);
+      rowEl.appendChild(removeBtn);
+      wrap.appendChild(rowEl);
+    });
+  }
+  function openGiftsModal() {
+    // Default gifts get their translated title written in, so editing them
+    // turns the whole list into a custom one in the current language.
+    giftRows = Store.getGifts().map((g) => ({ id: g.id, title: giftTitle(g), cost: g.cost }));
+    renderGiftRows();
+    $("giftsModal").classList.remove("hidden");
+  }
+  function closeGiftsModal() {
+    $("giftsModal").classList.add("hidden");
+  }
+  function saveGifts() {
+    const rows = giftRows
+      .map((g) => ({ id: g.id, title: (g.title || "").trim(), cost: Number(g.cost) }))
+      .filter((g) => g.title || g.cost);
+    if (rows.some((g) => !g.title || !(g.cost >= 1))) { alert(I18N.t("giftInvalid")); return; }
+    // Untouched defaults stay defaults, so they keep following the language.
+    const current = Store.getGifts();
+    const unchanged = Store.giftsAreDefault() && rows.length === current.length &&
+      rows.every((g, i) => g.id === current[i].id && g.title === giftTitle(current[i]) && g.cost === current[i].cost);
+    if (!unchanged) Store.setGifts(rows);
+    closeGiftsModal();
+    renderAll();
+  }
+  function resetGifts() {
+    if (!confirm(I18N.t("resetGiftsConfirm"))) return;
+    Store.setGifts(null);
+    closeGiftsModal();
+    renderAll();
   }
 
   // Only worth showing when the goal is actually made of more than one
@@ -217,9 +330,10 @@
 
     const locale = I18N.lang === "zh-tw" ? "zh-TW" : "en-US";
     rewards.forEach((r) => {
-      const isPunish = r.amount < 0;
+      const isGift = r.kind === "gift";
+      const isPunish = r.amount < 0 && !isGift;
       const li = document.createElement("li");
-      li.className = "history-item" + (isPunish ? " history-item-punish" : "");
+      li.className = "history-item" + (isPunish ? " history-item-punish" : "") + (isGift ? " history-item-gift" : "");
       const date = new Date(r.at).toLocaleString(locale, {
         month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
       });
@@ -228,14 +342,14 @@
       reasonSpan.textContent = r.reason || (isPunish ? "😢" : "😊");
       const metaSpan = document.createElement("span");
       metaSpan.className = "history-meta";
-      const sign = isPunish ? r.amount : `+${r.amount}`;
+      const sign = r.amount < 0 ? r.amount : `+${r.amount}`;
       metaSpan.textContent = `${sign} · ${date}`;
       const delBtn = document.createElement("button");
       delBtn.className = "icon-btn history-delete";
       delBtn.setAttribute("aria-label", "delete");
       delBtn.textContent = "×";
       delBtn.addEventListener("click", () => {
-        if (confirm(I18N.t("deleteEntryConfirm"))) {
+        if (confirm(I18N.t(isGift ? "deleteGiftConfirm" : "deleteEntryConfirm"))) {
           Store.deleteReward(r.id);
           renderAll();
         }
@@ -575,6 +689,19 @@
     $("startNewJarBtn").addEventListener("click", startNewJarNow);
     $("celebrateCloseBtn").addEventListener("click", closeCelebrate);
     $("celebrateModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeCelebrate(); });
+
+    $("editGiftsBtn").addEventListener("click", openGiftsModal);
+    $("addGiftRowBtn").addEventListener("click", () => {
+      giftRows.push({ title: "", cost: "" });
+      renderGiftRows();
+    });
+    $("giftsCancelBtn").addEventListener("click", closeGiftsModal);
+    $("giftsSaveBtn").addEventListener("click", saveGifts);
+    $("resetGiftsBtn").addEventListener("click", resetGifts);
+    $("giftsModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeGiftsModal(); });
+    const closeGiftDone = () => $("giftDoneModal").classList.add("hidden");
+    $("giftDoneCloseBtn").addEventListener("click", closeGiftDone);
+    $("giftDoneModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeGiftDone(); });
 
     // Phones: export / import / how-it-works live behind the ☰ button.
     const setMenu = (open) => {

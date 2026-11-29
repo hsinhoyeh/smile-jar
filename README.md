@@ -44,6 +44,13 @@ step, no backend, **no login** — everything stays on your device
   missed day just means no smile — nothing is deducted. Timed quests track a
   consecutive-day streak with 3- and 7-day milestones. Quest progress is
   included in export/import (older backups still import).
+- **Gift shop (禮物兌換)** — exchange smiles from the jar for gifts. The
+  family shares one editable catalog (name + smile cost); defaults are a
+  sticker (5), dessert (10), 30 min screen time (15), stay up 15 min later
+  (20), pick a weekend outing (30) and a new toy (50). A gift unlocks once the
+  jar holds enough smiles. Each exchange is logged in the history as 🎁; delete
+  the entry to undo it and refund the smiles. Spent smiles still count toward
+  the lifetime total. The catalog is included in export/import.
 - **Jar dashboard** — a fill-up jar + progress bar showing how close each
   kid is to their goal, a goal breakdown when there's more than one
   objective, and a lifetime total.

@@ -47,14 +47,42 @@
     if (!raw || typeof raw !== "object" || !validKidIds.has(raw.kidId)) return null;
     const amount = Math.round(Number(raw.amount));
     if (!amount) return null;
-    const magnitude = Math.max(1, Math.min(99, Math.abs(amount)));
-    return {
+    const isGift = raw.kind === "gift" && amount < 0;
+    const magnitude = Math.max(1, Math.min(isGift ? MAX_GIFT_COST : 99, Math.abs(amount)));
+    const reward = {
       id: typeof raw.id === "string" && raw.id ? raw.id : uid(),
       kidId: raw.kidId,
       amount: amount < 0 ? -magnitude : magnitude,
       reason: (raw.reason || "").toString().trim().slice(0, 140),
       at: Number(raw.at) || Date.now(),
     };
+    if (isGift) reward.kind = "gift";
+    return reward;
+  }
+
+  // Gift shop: a family-wide catalog of things smiles can be exchanged for.
+  // Default gifts carry just an id (title from i18n) until the family
+  // customises the list, like quest tasks.
+  const DEFAULT_GIFTS = [
+    { id: "sticker", cost: 5 },
+    { id: "dessert", cost: 10 },
+    { id: "screen", cost: 15 },
+    { id: "stayup", cost: 20 },
+    { id: "outing", cost: 30 },
+    { id: "toy", cost: 50 },
+  ];
+  const MAX_GIFTS = 20;
+  const MAX_GIFT_COST = 9999;
+  function sanitizeGifts(list) {
+    if (!Array.isArray(list)) return undefined;
+    return list
+      .map((g) => ({
+        id: (g && typeof g.id === "string" && g.id) || uid(),
+        title: ((g && g.title) || "").toString().trim().slice(0, 40),
+        cost: Math.max(1, Math.min(MAX_GIFT_COST, Math.round(Number(g && g.cost)) || 0)),
+      }))
+      .filter((g) => g.title && g.cost > 0)
+      .slice(0, MAX_GIFTS);
   }
 
   // Quests are named daily checklists (晚安任務, 上學任務, ...). Each earns
@@ -258,10 +286,11 @@
         .reduce((sum, r) => sum + r.amount, 0);
       return Math.max(0, sum);
     },
-    // Lifetime total, across every jar this kid has ever filled.
+    // Lifetime total, across every jar this kid has ever filled. Smiles spent
+    // in the gift shop were still earned, so they don't lower this.
     totalEver(kidId) {
       const sum = load()
-        .rewards.filter((r) => r.kidId === kidId)
+        .rewards.filter((r) => r.kidId === kidId && r.kind !== "gift")
         .reduce((sum, r) => sum + r.amount, 0);
       return Math.max(0, sum);
     },
@@ -280,6 +309,47 @@
       if (newObjectives !== undefined) kid.objectives = sanitizeObjectives(newObjectives);
       save(data);
       return kid;
+    },
+
+    /* ---- gift shop (exchange smiles for gifts) ---- */
+    // [{id, cost}] (defaults, title from i18n) or [{id, title, cost}] (custom).
+    getGifts() {
+      const data = load();
+      return Array.isArray(data.gifts) ? data.gifts : DEFAULT_GIFTS.map((g) => Object.assign({}, g));
+    },
+    // Pass [{title, cost}]; null restores the default catalog.
+    setGifts(list) {
+      const data = load();
+      if (list === null) delete data.gifts;
+      else data.gifts = sanitizeGifts(list) || [];
+      save(data);
+      return this.getGifts();
+    },
+    giftsAreDefault() {
+      return !Array.isArray(load().gifts);
+    },
+    // Spend smiles from the current jar on a gift. Logged in the same
+    // history as a negative entry (kind "gift"); deleting it refunds.
+    // Returns the entry, or null if the gift is unknown or unaffordable.
+    redeemGift(kidId, giftId, reason) {
+      const gift = this.getGifts().find((g) => g.id === giftId);
+      if (!gift || !this.getKid(kidId)) return null;
+      if (this.currentCount(kidId) < gift.cost) return null;
+      const data = load();
+      const entry = {
+        id: uid(),
+        kidId,
+        amount: -gift.cost,
+        reason: (reason || "").trim().slice(0, 140),
+        at: Date.now(),
+        kind: "gift",
+      };
+      data.rewards.push(entry);
+      save(data);
+      return entry;
+    },
+    giftsRedeemed(kidId) {
+      return load().rewards.filter((r) => r.kidId === kidId && r.kind === "gift").length;
     },
 
     /* ---- quests (晚安任務, 上學任務, ...) ---- */
@@ -426,6 +496,7 @@
         kids: data.kids,
         rewards: data.rewards,
         quests: data.quests,
+        gifts: data.gifts,
         activeKidId: data.activeKidId,
       };
     },
@@ -447,7 +518,10 @@
         ? payload.quests
         : (Array.isArray(payload.bedtime) ? payload.bedtime : []).map((b) => Object.assign({ quest: "bedtime" }, b));
       const quests = rawLog.map((b) => sanitizeQuestLog(b, kidIds)).filter(Boolean);
-      save({ kids, rewards, quests, activeKidId });
+      const next = { kids, rewards, quests, activeKidId };
+      const gifts = sanitizeGifts(payload.gifts);
+      if (gifts) next.gifts = gifts;
+      save(next);
       return { ok: true, kidCount: kids.length, rewardCount: rewards.length };
     },
   };

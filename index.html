@@ -80,6 +80,16 @@
       <button id="addSmileBtn" class="btn btn-primary btn-big" data-i18n="addSmileBtn">😊 Add a Smile</button>
       <button id="removeSmileBtn" class="btn btn-remove" data-i18n="removeSmileBtn">➖ Remove Smiles</button>
 
+      <section class="gift-shop">
+        <div class="gift-shop-header">
+          <h3 data-i18n="giftShopTitle">🎁 Gift Shop</h3>
+          <button id="editGiftsBtn" class="icon-btn" aria-label="Edit gifts" title="Edit gifts">⚙️</button>
+        </div>
+        <p id="giftBalance" class="gift-balance"></p>
+        <p id="noGifts" class="muted hidden" data-i18n="noGifts">No gifts yet — tap ⚙️ to add some.</p>
+        <ul id="giftList" class="gift-list"></ul>
+      </section>
+
       <nav id="questTabs" class="quest-tabs" aria-label="Quests"></nav>
       <div id="quests"></div>
 
@@ -148,6 +158,34 @@
     </div>
   </div>
 
+  <!-- Edit gift shop catalog -->
+  <div id="giftsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 data-i18n="editGiftsTitle">🎁 Edit Gift Shop</h3>
+      <small class="hint" data-i18n="editGiftsHint">The gifts every kid can exchange smiles for, and how many smiles each costs.</small>
+      <div id="giftRows" class="objective-rows"></div>
+      <button type="button" id="addGiftRowBtn" class="btn btn-link-small" data-i18n="addGift">+ Add a gift</button>
+      <div class="modal-actions">
+        <button id="resetGiftsBtn" class="btn" data-i18n="resetGifts">Reset to defaults</button>
+        <div class="spacer"></div>
+        <button id="giftsCancelBtn" class="btn" data-i18n="cancel">Cancel</button>
+        <button id="giftsSaveBtn" class="btn btn-primary" data-i18n="save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gift exchanged -->
+  <div id="giftDoneModal" class="modal-backdrop hidden">
+    <div class="modal celebrate">
+      <div class="confetti">🎁</div>
+      <p id="giftDoneBody"></p>
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button id="giftDoneCloseBtn" class="btn btn-primary" data-i18n="gotIt">Got it!</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Goal reached celebration -->
   <div id="celebrateModal" class="modal-backdrop hidden">
     <div class="modal celebrate">
@@ -169,6 +207,7 @@
       <p data-i18n="howto1">Whenever your kid does something great, tap 😊 Add a Smile and write why.</p>
       <p data-i18n="howto2">Watch the jar fill up as smiles add up toward the goal.</p>
       <p data-i18n="howto3">Reach the goal to celebrate — then start a new jar or raise the goal!</p>
+      <p data-i18n="howto4">Smiles in the jar can be exchanged for gifts in the 🎁 Gift Shop.</p>
       <div class="modal-actions">
         <div class="spacer"></div>
         <button id="howToCloseBtn" class="btn btn-primary" data-i18n="gotIt">Got it!</button>
