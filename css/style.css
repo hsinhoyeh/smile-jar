@@ -314,3 +314,27 @@ body.zh { line-height: 1.4; }
   }
   .top-menu.open { display: flex; }
 }
+
+/* ---------- gift shop (exchange smiles for gifts) ---------- */
+.gift-shop {
+  background: #fdeef6; border-radius: var(--radius); padding: 14px 16px;
+  margin: 0 0 8px; box-shadow: var(--shadow);
+}
+.gift-shop-header { display: flex; align-items: center; justify-content: space-between; }
+.gift-shop-header h3 { margin: 0; }
+.gift-balance { font-weight: 700; color: var(--muted); margin: 4px 0 10px; }
+.gift-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px;
+}
+.gift-card {
+  background: var(--panel); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 6px; justify-content: space-between;
+}
+.gift-title { font-weight: 700; overflow-wrap: break-word; }
+.gift-cost { color: var(--primary-d); font-weight: 800; }
+.gift-card .btn { padding: 8px 10px; font-size: .9rem; }
+.gift-card .btn:disabled { opacity: .45; cursor: not-allowed; }
+.gift-card-locked .gift-title { color: var(--muted); }
+.history-item-gift { border: 2px solid #f8bbd9; }
+.history-item-gift .history-meta { color: #c2185b; font-weight: 700; }
