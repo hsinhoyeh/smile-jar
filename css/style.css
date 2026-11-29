@@ -338,3 +338,13 @@ body.zh { line-height: 1.4; }
 .gift-card-locked .gift-title { color: var(--muted); }
 .history-item-gift { border: 2px solid #f8bbd9; }
 .history-item-gift .history-meta { color: #c2185b; font-weight: 700; }
+
+/* ---------- daily backup reminder ---------- */
+.backup-banner {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  width: calc(100% - 24px); max-width: 520px; margin: 8px auto 0; padding: 10px 14px;
+  background: #fff8e1; border: 2px solid #ffe082; border-radius: 14px; box-shadow: var(--shadow);
+}
+.backup-banner-text { flex: 1 1 200px; font-weight: 700; font-size: .9rem; }
+.backup-banner .btn { padding: 8px 12px; font-size: .9rem; }
+.backup-banner .icon-btn { width: 32px; height: 32px; }

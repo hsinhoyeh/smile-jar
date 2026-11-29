@@ -3,6 +3,10 @@
 (function () {
   const KEY_DATA = "smj_data"; // { kids: [...], rewards: [...], activeKidId }
   const DEFAULT_GOAL = 99;
+  // Backup bookkeeping lives outside smj_data so it isn't exported.
+  const KEY_CHANGED = "smj_last_change";
+  const KEY_BACKUP = "smj_last_backup";
+  const KEY_SNOOZE = "smj_backup_snooze";
 
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -185,6 +189,7 @@
   }
   function save(data) {
     localStorage.setItem(KEY_DATA, JSON.stringify(data));
+    localStorage.setItem(KEY_CHANGED, String(Date.now()));
   }
 
   const Store = {
@@ -482,6 +487,28 @@
         d.setDate(d.getDate() - 1);
       }
       return streak;
+    },
+
+    /* ---- daily backup reminder ---- */
+    // Due when there's data, it changed since the last backup, no backup was
+    // saved today, and the reminder wasn't dismissed today.
+    backupDue() {
+      if (!load().kids.length) return false;
+      const today = this.todayKey();
+      const last = Number(localStorage.getItem(KEY_BACKUP)) || 0;
+      const changed = Number(localStorage.getItem(KEY_CHANGED)) || 0;
+      if (last && dateKey(new Date(last)) === today) return false;
+      if (last && changed <= last) return false;
+      return localStorage.getItem(KEY_SNOOZE) !== today;
+    },
+    lastBackupAt() {
+      return Number(localStorage.getItem(KEY_BACKUP)) || 0;
+    },
+    markBackedUp() {
+      localStorage.setItem(KEY_BACKUP, String(Date.now()));
+    },
+    snoozeBackup() {
+      localStorage.setItem(KEY_SNOOZE, this.todayKey());
     },
 
     /* ---- export / import (backup & restore) ---- */
