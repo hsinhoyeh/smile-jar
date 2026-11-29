@@ -56,6 +56,11 @@ step, no backend, **no login** — everything stays on your device
   objective, and a lifetime total.
 - **Goal reached** celebration, with the option to raise the goal (adds a
   bonus objective) or start a fresh jar (history is always kept).
+- **Daily backup reminder** — browsers can wipe site data, so once a day
+  (only after something changed) a banner offers a one-tap 💾 backup: a
+  `.json` download on desktop, or the share sheet on phones (save to Files,
+  iCloud, Drive...). Restore with ⬆️ Import. The app also requests
+  persistent storage so the browser is less likely to evict data on its own.
 - **Bilingual** EN / 繁中 with zhuyin, switchable anytime — no page reload.
 - **No login, no backend.** All data lives in the browser's `localStorage`
   on that one device.

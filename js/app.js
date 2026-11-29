@@ -367,6 +367,7 @@
   function renderAll() {
     renderKidTabs();
     renderDashboard();
+    renderBackupBanner();
   }
 
   /* ---------------------------------------------------------------- */
@@ -628,17 +629,50 @@
   /* Export / Import (backup & restore)                                */
   /* ---------------------------------------------------------------- */
 
-  function exportBackup() {
+  // Phones get the share sheet (save to Files / iCloud / Drive / chat),
+  // where a plain download is easy to lose; desktops get a download.
+  async function exportBackup() {
     const payload = Store.exportData();
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const json = JSON.stringify(payload, null, 2);
+    const filename = `smile-jar-backup-${Store.todayKey()}.json`;
+    const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (coarse && typeof File === "function" && navigator.canShare) {
+      const file = new File([json], filename, { type: "application/json" });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: filename });
+          Store.markBackedUp();
+          renderBackupBanner();
+          return;
+        } catch (e) {
+          if (e && e.name === "AbortError") return; // user closed the sheet
+          // Anything else: fall back to a download.
+        }
+      }
+    }
+    const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `smile-jar-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    Store.markBackedUp();
+    renderBackupBanner();
+  }
+
+  function renderBackupBanner() {
+    const due = Store.backupDue();
+    $("backupBanner").classList.toggle("hidden", !due);
+    if (!due) return;
+    const last = Store.lastBackupAt();
+    const locale = I18N.lang === "zh-tw" ? "zh-TW" : "en-US";
+    const text = last
+      ? I18N.t("backupDueSince", { date: new Date(last).toLocaleDateString(locale, { month: "short", day: "numeric" }) })
+      : I18N.t("backupDueNever");
+    I18N.setText($("backupBannerText"), text);
   }
 
   function importBackupFile(file) {
@@ -712,6 +746,11 @@
     $("topMenu").addEventListener("click", (e) => { if (e.target.closest("button")) setMenu(false); });
 
     $("exportBtn").addEventListener("click", exportBackup);
+    $("backupNowBtn").addEventListener("click", exportBackup);
+    $("backupSnoozeBtn").addEventListener("click", () => {
+      Store.snoozeBackup();
+      renderBackupBanner();
+    });
     $("importBtn").addEventListener("click", () => $("importFileInput").click());
     $("importFileInput").addEventListener("change", (e) => {
       importBackupFile(e.target.files[0]);
@@ -732,5 +771,10 @@
     I18N.init();
     wire();
     renderAll();
+    // Ask the browser not to evict our localStorage under storage pressure
+    // or inactivity (e.g. Safari's 7-day rule). Silently ignored if refused.
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    // A tab left open past midnight should still show the next day's reminder.
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) renderBackupBanner(); });
   });
 })();
