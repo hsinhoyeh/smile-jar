@@ -252,17 +252,8 @@ body.zh { line-height: 1.4; }
 /* ---------- quests (晚安任務, 上學任務) ---------- */
 /* Quests: one at a time (tabs) below 900px, side by side from 900px up.
    The wide row breaks out of the 520px dashboard column. */
-.quest-tabs { display: flex; gap: 6px; margin: 16px 0 0; flex-wrap: wrap; }
-.quest-tab {
-  flex: 1; min-width: 0; border: none; border-radius: 12px 12px 0 0; padding: 10px 6px;
-  background: #e4e4ee; font: inherit; font-weight: 700; cursor: pointer; color: var(--muted);
-}
-.quest-tab.active { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
 #quests { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
-.quest-inactive { display: none; }
 @media (min-width: 900px) {
-  .quest-tabs { display: none; }
-  .quest-inactive { display: block; }
   #quests {
     grid-template-columns: repeat(3, 1fr);
     width: min(96vw, 1000px); position: relative; left: 50%; transform: translateX(-50%);
@@ -281,6 +272,12 @@ body.zh { line-height: 1.4; }
   justify-content: space-between; margin: 0 0 8px; padding: 2px 0;
 }
 .quest > summary::-webkit-details-marker { display: none; }
+.quest-chip {
+  margin-left: auto; margin-right: 8px; font-size: .85rem; font-weight: 700; color: var(--muted);
+  background: rgba(255,255,255,.7); border-radius: 999px; padding: 3px 10px;
+}
+.quest-chip.now { color: var(--primary-d); }
+.quest-chip.done { color: var(--green-d); }
 .quest > summary::after { content: "▾"; color: var(--muted); transition: transform .15s; }
 .quest:not([open]) > summary { margin-bottom: 0; }
 .quest:not([open]) > summary::after { transform: rotate(-90deg); }
@@ -357,11 +354,8 @@ body.zh { line-height: 1.4; }
 .backup-banner .btn { padding: 8px 12px; font-size: .9rem; }
 .backup-banner .icon-btn { width: 32px; height: 32px; }
 
-/* ---------- screenshot view: just brand, kid and jar ---------- */
-.shot-mode .topbar-controls, .shot-mode .backup-banner, .shot-mode #kidTabs,
-.shot-mode #editKidBtn, .shot-mode #addSmileBtn, .shot-mode #removeSmileBtn,
-.shot-mode .gift-shop, .shot-mode #questTabs, .shot-mode #quests,
-.shot-mode .history, .shot-mode .footer { display: none !important; }
-.shot-mode .topbar .tagline { display: block; }
-.shot-exit { position: fixed; right: 10px; bottom: 10px; opacity: .45; z-index: 50; }
-.shot-exit:hover, .shot-exit:focus { opacity: 1; }
+/* ---------- share card ---------- */
+.share-canvas { width: 100%; max-width: 320px; height: auto; display: block; margin: 0 auto 10px; border-radius: 14px; box-shadow: var(--shadow); }
+.share-hide { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; }
+.share-hide input { width: 22px; height: 22px; accent-color: var(--accent); }
+.share-modal { max-height: 94vh; overflow-y: auto; }

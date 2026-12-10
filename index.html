@@ -32,7 +32,6 @@
         <button id="exportBtn" class="pill" data-i18n="exportBtn">⬇️ Export</button>
         <button id="importBtn" class="pill" data-i18n="importBtn">⬆️ Import</button>
         <input id="importFileInput" type="file" accept="application/json,.json" class="hidden" />
-        <button id="shotBtn" class="pill" data-i18n="shotBtn">📸 Screenshot view</button>
         <button id="howToBtn" class="pill" data-i18n="howTo">How it works</button>
       </div>
       <div class="lang-switch" role="group" aria-label="Language">
@@ -64,6 +63,7 @@
           <span id="kidAvatarBig" class="kid-avatar-big">😊</span>
           <h2 id="kidNameBig">—</h2>
         </div>
+        <button id="shareBtn" class="icon-btn" aria-label="Share" title="Share">📤</button>
         <button id="editKidBtn" class="icon-btn" aria-label="Edit kid" title="Edit">⚙️</button>
       </div>
 
@@ -97,7 +97,6 @@
         <ul id="giftList" class="gift-list"></ul>
       </section>
 
-      <nav id="questTabs" class="quest-tabs" aria-label="Quests"></nav>
       <div id="quests"></div>
 
       <section class="history">
@@ -107,8 +106,6 @@
       </section>
     </section>
   </main>
-
-  <button id="shotExitBtn" class="pill shot-exit hidden" data-i18n="shotExit">✕ Exit</button>
 
   <footer class="footer">
     <span data-i18n="madeWith">Made with</span> ❤️ <span data-i18n="forFamilies">for happy families</span>
@@ -195,6 +192,19 @@
     </div>
   </div>
 
+  <!-- Share card -->
+  <div id="shareModal" class="modal-backdrop hidden">
+    <div class="modal share-modal">
+      <h3 data-i18n="shareTitle">Share the jar</h3>
+      <canvas id="shareCanvas" class="share-canvas" aria-label="Share card preview"></canvas>
+      <label class="share-hide"><input id="shareHideName" type="checkbox" checked /> <span data-i18n="shareHideName">Hide the name</span></label>
+      <div class="modal-actions modal-actions-stack">
+        <button id="shareGoBtn" class="btn btn-primary" data-i18n="shareGo">📤 Share / save picture</button>
+        <button id="shareCloseBtn" class="btn btn-link" data-i18n="close">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Goal reached celebration -->
   <div id="celebrateModal" class="modal-backdrop hidden">
     <div class="modal celebrate">
@@ -202,6 +212,7 @@
       <h3 data-i18n="goalReachedTitle">Goal Reached! 🎉</h3>
       <p id="celebrateBody"></p>
       <div class="modal-actions modal-actions-stack">
+        <button id="celebrateShareBtn" class="btn" data-i18n="shareBtnLabel">📤 Share</button>
         <button id="increaseGoalBtn" class="btn btn-primary" data-i18n="increaseGoal">Increase Goal</button>
         <button id="startNewJarBtn" class="btn" data-i18n="startNewJar">Start a New Jar</button>
         <button id="celebrateCloseBtn" class="btn btn-link" data-i18n="close">Close</button>
@@ -228,6 +239,7 @@
   <script src="js/zhuyin.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/share.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

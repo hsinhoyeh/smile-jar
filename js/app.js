@@ -9,7 +9,6 @@
   let pickedAvatar = AVATARS[0];
   let objectiveRows = []; // [{title, cost}] while the kid modal is open
   let smileAmount = 1;
-  let activeQuest = null; // which quest tab is showing on narrow screens
   let giftRows = []; // [{id, title, cost}] while the gift modal is open
   let smileMode = "add"; // "add" | "remove" — which action the smile modal is doing
 
@@ -214,31 +213,27 @@
 
   // Quests: tick tasks, then claim one smile per day inside the quest's time
   // window. Deliberately no celebration animation — keep it calm.
-  const COLLAPSED_KEY = "smilejar.questsCollapsed";
-  const collapsedQuests = new Set(
-    (() => { try { return JSON.parse(localStorage.getItem(COLLAPSED_KEY)) || []; } catch (e) { return []; } })()
-  );
+  // Quests are ordered by what matters right now: claimable first, then
+  // not-yet-open, then closed-unclaimed, then already claimed. Only the first
+  // one starts expanded; a manual fold/unfold lasts for this browser session.
+  const OVERRIDE_KEY = "smilejar.questOpen";
+  function questOverrides() {
+    try { return JSON.parse(sessionStorage.getItem(OVERRIDE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function questRank(kid, q) {
+    if (Store.questToday(kid.id, q).claimed) return 4;
+    const win = Store.questWindow(kid, q);
+    if (win === "open") return Store.questIsTimed(q) ? 0 : 1; // untimed ("anytime") quests don't outrank a live window
+    return win === "early" ? 2 : 3;
+  }
 
   function renderQuests(kid) {
     const wrap = $("quests");
     wrap.innerHTML = "";
-    // Below 900px only one quest shows at a time, picked from these tabs
-    // (CSS hides the tabs and shows every quest on wide screens).
-    if (!Store.QUEST_IDS.includes(activeQuest)) activeQuest = Store.QUEST_IDS[0];
-    const tabs = $("questTabs");
-    tabs.innerHTML = "";
-    Store.QUEST_IDS.forEach((q) => {
-      const tab = document.createElement("button");
-      tab.type = "button";
-      tab.className = "quest-tab" + (q === activeQuest ? " active" : "");
-      I18N.setText(tab, questTitle(q));
-      tab.addEventListener("click", () => {
-        activeQuest = q;
-        renderQuests(kid);
-      });
-      tabs.appendChild(tab);
-    });
-    Store.QUEST_IDS.forEach((q) => {
+    const overrides = questOverrides();
+    const ids = Store.QUEST_IDS.map((q, i) => ({ q, i, r: questRank(kid, q) }))
+      .sort((a, b) => a.r - b.r || a.i - b.i);
+    ids.forEach(({ q, r }, pos) => {
       const tasks = Store.questTasksFor(kid, q);
       const today = Store.questToday(kid.id, q);
       const timed = Store.questIsTimed(q);
@@ -247,18 +242,29 @@
       const from = timed ? Store.questFromFor(kid, q) : "";
 
       const sec = document.createElement("details");
-      sec.className = `quest quest-${q}` + (q === activeQuest ? "" : " quest-inactive");
-      sec.open = !collapsedQuests.has(q);
+      sec.className = `quest quest-${q}`;
+      sec.open = q in overrides ? overrides[q] : pos === 0;
       sec.addEventListener("toggle", () => {
-        if (sec.open) collapsedQuests.delete(q);
-        else collapsedQuests.add(q);
-        try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsedQuests])); } catch (e) {}
+        const o = questOverrides();
+        if (o[q] === sec.open) return;
+        o[q] = sec.open;
+        try { sessionStorage.setItem(OVERRIDE_KEY, JSON.stringify(o)); } catch (e) {}
       });
 
       const sum = document.createElement("summary");
       const h = document.createElement("h3");
       I18N.setText(h, questTitle(q));
       sum.appendChild(h);
+      const chip = document.createElement("span");
+      chip.className = "quest-chip" + (today.claimed ? " done" : r <= 1 ? " now" : "");
+      I18N.setText(
+        chip,
+        today.claimed ? I18N.t("questChipClaimed")
+          : r <= 1 ? `${today.done.length}/${tasks.length}`
+          : r === 2 ? I18N.t("questChipEarly", { from })
+          : I18N.t("questChipLate")
+      );
+      sum.appendChild(chip);
       sec.appendChild(sum);
 
       const ul = document.createElement("ul");
@@ -644,6 +650,58 @@
 
   // Phones get the share sheet (save to Files / iCloud / Drive / chat),
   // where a plain download is easy to lose; desktops get a download.
+  // ---- share card ----
+  function shareInfo() {
+    const kid = Store.getKid(Store.getActiveKidId());
+    if (!kid) return null;
+    return {
+      name: kid.name,
+      avatar: kid.avatar,
+      count: Store.currentCount(kid.id),
+      goal: Store.goalFor(kid),
+      quests: Store.QUEST_IDS.map((q) => ({
+        title: questTitle(q),
+        claimed: Store.questToday(kid.id, q).claimed,
+        streak: Store.questHasStreak(q) ? Store.questStreak(kid.id, q) : 0,
+      })),
+    };
+  }
+  function drawShare() {
+    const info = shareInfo();
+    if (info) ShareCard.draw($("shareCanvas"), info, { hideName: $("shareHideName").checked });
+  }
+  function openShare() {
+    if (!shareInfo()) return;
+    $("shareModal").classList.remove("hidden");
+    drawShare();
+  }
+  function closeShare() {
+    $("shareModal").classList.add("hidden");
+  }
+  async function shareNow() {
+    drawShare();
+    const blob = await ShareCard.toBlob($("shareCanvas"));
+    if (!blob) return;
+    const filename = `smile-jar-${Store.todayKey()}.png`;
+    const file = new File([blob], filename, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: I18N.t("appTitle") });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return; // user closed the sheet
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function exportBackup() {
     const payload = Store.exportData();
     const json = JSON.stringify(payload, null, 2);
@@ -758,15 +816,12 @@
     $("menuBtn").addEventListener("click", () => setMenu(!$("topMenu").classList.contains("open")));
     $("topMenu").addEventListener("click", (e) => { if (e.target.closest("button")) setMenu(false); });
 
-    // Screenshot view: hide everything but the header, kid and jar so the
-    // page fits one clean phone-sized screenshot. Not persisted.
-    const setShot = (on) => {
-      document.body.classList.toggle("shot-mode", on);
-      $("shotExitBtn").classList.toggle("hidden", !on);
-      window.scrollTo(0, 0);
-    };
-    $("shotBtn").addEventListener("click", () => setShot(true));
-    $("shotExitBtn").addEventListener("click", () => setShot(false));
+    $("shareBtn").addEventListener("click", openShare);
+    $("celebrateShareBtn").addEventListener("click", () => { closeCelebrate(); openShare(); });
+    $("shareCloseBtn").addEventListener("click", closeShare);
+    $("shareModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeShare(); });
+    $("shareHideName").addEventListener("change", drawShare);
+    $("shareGoBtn").addEventListener("click", shareNow);
 
     $("exportBtn").addEventListener("click", exportBackup);
     $("backupNowBtn").addEventListener("click", exportBackup);
