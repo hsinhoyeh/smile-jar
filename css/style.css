@@ -356,3 +356,12 @@ body.zh { line-height: 1.4; }
 .backup-banner-text { flex: 1 1 200px; font-weight: 700; font-size: .9rem; }
 .backup-banner .btn { padding: 8px 12px; font-size: .9rem; }
 .backup-banner .icon-btn { width: 32px; height: 32px; }
+
+/* ---------- screenshot view: just brand, kid and jar ---------- */
+.shot-mode .topbar-controls, .shot-mode .backup-banner, .shot-mode #kidTabs,
+.shot-mode #editKidBtn, .shot-mode #addSmileBtn, .shot-mode #removeSmileBtn,
+.shot-mode .gift-shop, .shot-mode #questTabs, .shot-mode #quests,
+.shot-mode .history, .shot-mode .footer { display: none !important; }
+.shot-mode .topbar .tagline { display: block; }
+.shot-exit { position: fixed; right: 10px; bottom: 10px; opacity: .45; z-index: 50; }
+.shot-exit:hover, .shot-exit:focus { opacity: 1; }

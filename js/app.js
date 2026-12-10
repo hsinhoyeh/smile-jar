@@ -758,6 +758,16 @@
     $("menuBtn").addEventListener("click", () => setMenu(!$("topMenu").classList.contains("open")));
     $("topMenu").addEventListener("click", (e) => { if (e.target.closest("button")) setMenu(false); });
 
+    // Screenshot view: hide everything but the header, kid and jar so the
+    // page fits one clean phone-sized screenshot. Not persisted.
+    const setShot = (on) => {
+      document.body.classList.toggle("shot-mode", on);
+      $("shotExitBtn").classList.toggle("hidden", !on);
+      window.scrollTo(0, 0);
+    };
+    $("shotBtn").addEventListener("click", () => setShot(true));
+    $("shotExitBtn").addEventListener("click", () => setShot(false));
+
     $("exportBtn").addEventListener("click", exportBackup);
     $("backupNowBtn").addEventListener("click", exportBackup);
     $("backupSnoozeBtn").addEventListener("click", () => {
