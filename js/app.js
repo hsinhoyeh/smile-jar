@@ -214,6 +214,11 @@
 
   // Quests: tick tasks, then claim one smile per day inside the quest's time
   // window. Deliberately no celebration animation — keep it calm.
+  const COLLAPSED_KEY = "smilejar.questsCollapsed";
+  const collapsedQuests = new Set(
+    (() => { try { return JSON.parse(localStorage.getItem(COLLAPSED_KEY)) || []; } catch (e) { return []; } })()
+  );
+
   function renderQuests(kid) {
     const wrap = $("quests");
     wrap.innerHTML = "";
@@ -241,12 +246,20 @@
       const cutoff = timed ? Store.questCutoffFor(kid, q) : "";
       const from = timed ? Store.questFromFor(kid, q) : "";
 
-      const sec = document.createElement("section");
+      const sec = document.createElement("details");
       sec.className = `quest quest-${q}` + (q === activeQuest ? "" : " quest-inactive");
+      sec.open = !collapsedQuests.has(q);
+      sec.addEventListener("toggle", () => {
+        if (sec.open) collapsedQuests.delete(q);
+        else collapsedQuests.add(q);
+        try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsedQuests])); } catch (e) {}
+      });
 
+      const sum = document.createElement("summary");
       const h = document.createElement("h3");
       I18N.setText(h, questTitle(q));
-      sec.appendChild(h);
+      sum.appendChild(h);
+      sec.appendChild(sum);
 
       const ul = document.createElement("ul");
       ul.className = "quest-list";
